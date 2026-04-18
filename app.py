@@ -6,7 +6,7 @@ import vertexai
 from vertexai.generative_models import GenerativeModel
 
 # --- Vertex AI Initialization ---
-vertexai.init()
+vertexai.init(project='project-3247b8ff-9f14-4029-9bf', location='us-central1')
 
 # --- Backend Function (with Vertex AI) ---
 def generate_marketing_payload(url, geo, language, tone):
