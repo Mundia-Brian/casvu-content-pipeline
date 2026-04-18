@@ -2,26 +2,50 @@ import streamlit as st
 import time
 import datetime
 from translations import TRANSLATIONS
+import vertexai
+from vertexai.generative_models import GenerativeModel
 
-# --- Backend Function (Placeholder) ---
+# --- Vertex AI Initialization ---
+vertexai.init()
+
+# --- Backend Function (with Vertex AI) ---
 def generate_marketing_payload(url, geo, language, tone):
     """
-    Generates a fake marketing payload. This function serves as a clean
-    integration point for the actual backend logic.
+    Generates a marketing payload using Vertex AI for the content.
     """
-    if language == "Finnish":
-        content = "#### **Löydä Kasvupotentiaalisi Suomessa**\n\n**Otsikko (SEO-optimoitu):** *Paras [Toimialasi] Ratkaisu Suomessa | [Yrityksesi Nimi]*\n\n**Some-julkaisu (LinkedIn):**\nOletko valmis valloittamaan Suomen markkinat? 🇫🇮 Meidän innovatiivinen ratkaisumme auttaa yritystäsi saavuttamaan paikalliset asiakkaat tehokkaasti. Tutustu, miten voimme kiihdyttää kasvuasi. #Suomi #B2B #Markkinointi #Kasvu"
-    elif language == "German":
-        content = "#### **Erschließen Sie Ihr Wachstumspotenzial in Deutschland**\n\n**Titel (SEO-optimiert):** *Die beste [Ihre Branche] Lösung in Deutschland | [Ihr Firmenname]*\n\n**Social-Media-Post (LinkedIn):**\nBereit, den deutschen Markt zu erobern? 🇩🇪 Unsere innovative Lösung hilft Ihrem Unternehmen, lokale Kunden effektiv zu erreichen. Entdecken Sie, wie wir Ihr Wachstum beschleunigen können. #Deutschland #B2B #Marketing #Wachstum"
-    elif language == "Spanish":
-        content = "#### **Desbloquee su Potencial de Crecimiento**\n\n**Titular (Optimizado para SEO):** *La Mejor Solución de [Su Industria] | [Nombre de su Empresa]*\n\n**Publicación para Redes Sociales (LinkedIn):**\n¿Listo para conquistar el mercado? 🇪🇸 Nuestra solución innovadora ayuda a su negocio a alcanzar clientes locales de manera efectiva. Descubra cómo podemos acelerar su crecimiento. #España #B2B #Marketing #Crecimiento"
-    elif language == "French":
-        content = "#### **Libérez Votre Potentiel de Croissance**\n\n**Titre (Optimisé SEO):** *La Meilleure Solution [Votre Secteur] | [Nom de Votre Entreprise]*\n\n**Post pour les Réseaux Sociaux (LinkedIn):**\nPrêt à conquérir le marché ? 🇫🇷 Notre solution innovante aide votre entreprise à atteindre efficacement les clients locaux. Découvrez comment nous pouvons accélérer votre croissance. #France #B2B #Marketing #Croissance"
-    elif language == "Italian":
-        content = "#### **Sblocca il Tuo Potenziale di Crescita**\n\n**Titolo (Ottimizzato SEO):** *La Migliore Soluzione per [Il Tuo Settore] | [Nome della Tua Azienda]*\n\n**Post per Social Media (LinkedIn):**\nPronto a conquistare il mercato? 🇮🇹 La nostra soluzione innovativa aiuta la tua azienda a raggiungere efficacemente i clienti locali. Scopri come possiamo accelerare la tua crescita. #Italia #B2B #Marketing #Crescita"
-    else: # Default to English
-        content = "#### **Unlock Your Growth Potential in the UK**\n\n**Headline (SEO-Optimized):** *The Best [Your Industry] Solution in the UK | [Your Company Name]*\n\n**Social Media Post (LinkedIn):**\nReady to conquer the UK market? 🇬🇧 Our innovative solution helps your business effectively reach local customers. Discover how we can accelerate your growth. #UK #B2B #Marketing #Growth"
+    # 1. Define Tone Mapping
+    def get_tone_description(tone_value):
+        if tone_value <= 33:
+            return 'Highly formal, academic, corporate B2B style.'
+        elif tone_value <= 66:
+            return 'Conversational, clear, professional yet approachable.'
+        else:
+            return 'Highly energetic, playful, colloquial, emoji-heavy.'
 
+    tone_mapping = get_tone_description(tone)
+
+    # 2. Construct Prompt
+    prompt = f"""
+    You are an expert copywriter. Write a 3-sentence promotional paragraph for a company.
+    Use this strict tonal directive: {tone_mapping}.
+    Here is some dummy company info: They sell high-quality Finnish wooden furniture.
+    Generate the content in this language: {language}.
+    """
+
+    # 3. Call Vertex AI and handle errors
+    content = ""
+    error_message = None
+    try:
+        # Initialize the model
+        model = GenerativeModel("gemini-1.5-flash-001")
+        response = model.generate_content(prompt)
+        content = response.text
+    except Exception as e:
+        # Fallback for API errors
+        content = "Content generation failed. Please try again."
+        error_message = t["vertex_ai_error"]
+
+    # 4. Assemble Payload
     payload = {
         "sme_url": url,
         "target_geo": geo,
@@ -32,7 +56,7 @@ def generate_marketing_payload(url, geo, language, tone):
         "seo_score": "92/100",
         "engagement": "+45%"
     }
-    return payload
+    return payload, error_message
 
 # --- Utility Functions ---
 def delete_generation(url_key, index):
@@ -123,8 +147,12 @@ if analyze_button:
         time.sleep(1)
         status.write(t["status_step3"])
         
-        generation_data = generate_marketing_payload(sme_url, target_geo, language, brand_tone)
+        generation_data, error = generate_marketing_payload(sme_url, target_geo, language, brand_tone)
         
+        if error:
+            st.error(error)
+            st.stop()
+
         status.update(label=t["status_complete"], state="complete")
 
     st.session_state.last_generation = generation_data

@@ -29,6 +29,7 @@ TRANSLATIONS = {
         "url_format_error": "URL format is invalid. It must start with 'http' or 'www'.",
         "delete_tooltip": "Delete this generation",
         "generation_timestamp_label": "Generated on",
+        "vertex_ai_error": "Could not generate content due to a connection issue. Please try again later.",
     },
     "fi": {
         "page_title": "CasvuAI | Autonominen Sisältömoottori",
@@ -60,6 +61,7 @@ TRANSLATIONS = {
         "url_format_error": "URL-osoitteen muoto on virheellinen. Sen on alettava 'http' tai 'www'.",
         "delete_tooltip": "Poista tämä luonti",
         "generation_timestamp_label": "Luotu",
+        "vertex_ai_error": "Sisällön luominen epäonnistui yhteysongelman vuoksi. Yritä myöhemmin uudelleen.",
     },
     "sv": {
         "page_title": "CasvuAI | Autonom Innehållsmotor",
@@ -91,5 +93,6 @@ TRANSLATIONS = {
         "url_format_error": "URL-formatet är ogiltigt. Det måste börja med 'http' eller 'www'.",
         "delete_tooltip": "Radera denna generation",
         "generation_timestamp_label": "Genererad den",
+        "vertex_ai_error": "Kunde inte generera innehåll på grund av ett anslutningsproblem. Försök igen senare.",
     },
 }
