@@ -3,9 +3,49 @@ import time
 import datetime
 from translations import TRANSLATIONS
 
-# --- State and Language Initialization ---
+# --- Backend Function (Placeholder) ---
+def generate_marketing_payload(url, geo, language, tone):
+    """
+    Generates a fake marketing payload. This function serves as a clean
+    integration point for the actual backend logic.
+    """
+    if language == "Finnish":
+        content = "#### **Löydä Kasvupotentiaalisi Suomessa**\n\n**Otsikko (SEO-optimoitu):** *Paras [Toimialasi] Ratkaisu Suomessa | [Yrityksesi Nimi]*\n\n**Some-julkaisu (LinkedIn):**\nOletko valmis valloittamaan Suomen markkinat? 🇫🇮 Meidän innovatiivinen ratkaisumme auttaa yritystäsi saavuttamaan paikalliset asiakkaat tehokkaasti. Tutustu, miten voimme kiihdyttää kasvuasi. #Suomi #B2B #Markkinointi #Kasvu"
+    elif language == "German":
+        content = "#### **Erschließen Sie Ihr Wachstumspotenzial in Deutschland**\n\n**Titel (SEO-optimiert):** *Die beste [Ihre Branche] Lösung in Deutschland | [Ihr Firmenname]*\n\n**Social-Media-Post (LinkedIn):**\nBereit, den deutschen Markt zu erobern? 🇩🇪 Unsere innovative Lösung hilft Ihrem Unternehmen, lokale Kunden effektiv zu erreichen. Entdecken Sie, wie wir Ihr Wachstum beschleunigen können. #Deutschland #B2B #Marketing #Wachstum"
+    elif language == "Spanish":
+        content = "#### **Desbloquee su Potencial de Crecimiento**\n\n**Titular (Optimizado para SEO):** *La Mejor Solución de [Su Industria] | [Nombre de su Empresa]*\n\n**Publicación para Redes Sociales (LinkedIn):**\n¿Listo para conquistar el mercado? 🇪🇸 Nuestra solución innovadora ayuda a su negocio a alcanzar clientes locales de manera efectiva. Descubra cómo podemos acelerar su crecimiento. #España #B2B #Marketing #Crecimiento"
+    elif language == "French":
+        content = "#### **Libérez Votre Potentiel de Croissance**\n\n**Titre (Optimisé SEO):** *La Meilleure Solution [Votre Secteur] | [Nom de Votre Entreprise]*\n\n**Post pour les Réseaux Sociaux (LinkedIn):**\nPrêt à conquérir le marché ? 🇫🇷 Notre solution innovante aide votre entreprise à atteindre efficacement les clients locaux. Découvrez comment nous pouvons accélérer votre croissance. #France #B2B #Marketing #Croissance"
+    elif language == "Italian":
+        content = "#### **Sblocca il Tuo Potenziale di Crescita**\n\n**Titolo (Ottimizzato SEO):** *La Migliore Soluzione per [Il Tuo Settore] | [Nome della Tua Azienda]*\n\n**Post per Social Media (LinkedIn):**\nPronto a conquistare il mercato? 🇮🇹 La nostra soluzione innovativa aiuta la tua azienda a raggiungere efficacemente i clienti locali. Scopri come possiamo accelerare la tua crescita. #Italia #B2B #Marketing #Crescita"
+    else: # Default to English
+        content = "#### **Unlock Your Growth Potential in the UK**\n\n**Headline (SEO-Optimized):** *The Best [Your Industry] Solution in the UK | [Your Company Name]*\n\n**Social Media Post (LinkedIn):**\nReady to conquer the UK market? 🇬🇧 Our innovative solution helps your business effectively reach local customers. Discover how we can accelerate your growth. #UK #B2B #Marketing #Growth"
 
-# Initialize session state for history, persistent output, and UI language
+    payload = {
+        "sme_url": url,
+        "target_geo": geo,
+        "language": language,
+        "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "content": content,
+        "alignment": "98%",
+        "seo_score": "92/100",
+        "engagement": "+45%"
+    }
+    return payload
+
+# --- Utility Functions ---
+def delete_generation(url_key, index):
+    """Callback to delete a specific generation from the history."""
+    deleted_gen = st.session_state.history[url_key][index]
+    del st.session_state.history[url_key][index]
+    if not st.session_state.history[url_key]:
+        del st.session_state.history[url_key]
+    
+    if st.session_state.last_generation and st.session_state.last_generation['timestamp'] == deleted_gen['timestamp']:
+        st.session_state.last_generation = None
+
+# --- State and Language Initialization ---
 if 'history' not in st.session_state or not isinstance(st.session_state.history, dict):
     st.session_state.history = {}
 if 'last_generation' not in st.session_state:
@@ -13,29 +53,17 @@ if 'last_generation' not in st.session_state:
 if 'ui_lang' not in st.session_state:
     st.session_state.ui_lang = 'en'
 
-# Language selector in the top right
 LANG_MAP = {'EN': 'en', 'FI': 'fi', 'SV': 'sv'}
 LANG_OPTIONS = list(LANG_MAP.keys())
-
 _, col_lang = st.columns([0.8, 0.2])
 with col_lang:
-    selected_lang_key = st.radio(
-        "Language", 
-        LANG_OPTIONS, 
-        horizontal=True, 
-        label_visibility="collapsed", 
-        key="lang_radio"
-    )
+    selected_lang_key = st.radio("Language", LANG_OPTIONS, horizontal=True, label_visibility="collapsed", key="lang_radio")
     st.session_state.ui_lang = LANG_MAP[selected_lang_key]
 
-# Get the translation dictionary for the selected language
 t = TRANSLATIONS[st.session_state.ui_lang]
 
-# --- Page Configuration (must be after getting t) ---
-st.set_page_config(
-    layout="wide",
-    page_title=t["page_title"]
-)
+# --- Page Configuration ---
+st.set_page_config(layout="wide", page_title=t["page_title"])
 
 # --- Sidebar ---
 with st.sidebar:
@@ -52,23 +80,26 @@ with st.sidebar:
             for url, generations in st.session_state.history.items():
                 with st.expander(url):
                     for i, gen_data in enumerate(generations):
-                        button_label = f"{t['view_button_label']} ({gen_data['timestamp']})"
-                        if st.button(button_label, key=f"history_{url}_{i}", use_container_width=True):
-                            st.session_state.last_generation = gen_data
-                            st.rerun()
+                        col1, col2 = st.columns([0.8, 0.2])
+                        with col1:
+                            if st.button(gen_data['timestamp'], key=f"view_{url}_{i}", use_container_width=True):
+                                st.session_state.last_generation = gen_data
+                                st.rerun()
+                        with col2:
+                            st.button("🗑️", key=f"delete_{url}_{i}", use_container_width=True,
+                                      on_click=delete_generation, args=(url, i),
+                                      help=t["delete_tooltip"])
 
 # --- Main Page Content ---
 st.title(t["main_title"])
 st.subheader(t["subheader"])
 
-# Trigger button
 analyze_button = st.button(t["analyze_button"], use_container_width=True)
 
 if analyze_button:
     if not sme_url:
         st.warning(t["url_required_warning"])
         st.stop()
-    
     if not (sme_url.startswith('http') or sme_url.startswith('www')):
         st.error(t["url_format_error"])
         st.stop()
@@ -80,44 +111,22 @@ if analyze_button:
         status.write(t["status_step2"])
         time.sleep(1)
         status.write(t["status_step3"])
+        
+        generation_data = generate_marketing_payload(sme_url, target_geo, language, brand_tone)
+        
         status.update(label=t["status_complete"], state="complete")
 
-    # --- Generate Content and Data ---
-    if language == "Finnish":
-        content = "#### **Löydä Kasvupotentiaalisi Suomessa**\n\n**Otsikko (SEO-optimoitu):** *Paras [Toimialasi] Ratkaisu Suomessa | [Yrityksesi Nimi]*\n\n**Some-julkaisu (LinkedIn):**\nOletko valmis valloittamaan Suomen markkinat? 🇫🇮 Meidän innovatiivinen ratkaisumme auttaa yritystäsi saavuttamaan paikalliset asiakkaat tehokkaasti. Tutustu, miten voimme kiihdyttää kasvuasi. #Suomi #B2B #Markkinointi #Kasvu"
-    elif language == "German":
-        content = "#### **Erschließen Sie Ihr Wachstumspotenzial in Deutschland**\n\n**Titel (SEO-optimiert):** *Die beste [Ihre Branche] Lösung in Deutschland | [Ihr Firmenname]*\n\n**Social-Media-Post (LinkedIn):**\nBereit, den deutschen Markt zu erobern? 🇩🇪 Unsere innovative Lösung hilft Ihrem Unternehmen, lokale Kunden effektiv zu erreichen. Entdecken Sie, wie wir Ihr Wachstum beschleunigen können. #Deutschland #B2B #Marketing #Wachstum"
-    elif language == "Spanish":
-        content = "#### **Desbloquee su Potencial de Crecimiento**\n\n**Titular (Optimizado para SEO):** *La Mejor Solución de [Su Industria] | [Nombre de su Empresa]*\n\n**Publicación para Redes Sociales (LinkedIn):**\n¿Listo para conquistar el mercado? 🇪🇸 Nuestra solución innovadora ayuda a su negocio a alcanzar clientes locales de manera efectiva. Descubra cómo podemos acelerar su crecimiento. #España #B2B #Marketing #Crecimiento"
-    elif language == "French":
-        content = "#### **Libérez Votre Potentiel de Croissance**\n\n**Titre (Optimisé SEO):** *La Meilleure Solution [Votre Secteur] | [Nom de Votre Entreprise]*\n\n**Post pour les Réseaux Sociaux (LinkedIn):**\nPrêt à conquérir le marché ? 🇫🇷 Notre solution innovante aide votre entreprise à atteindre efficacement les clients locaux. Découvrez comment nous pouvons accélérer votre croissance. #France #B2B #Marketing #Croissance"
-    elif language == "Italian":
-        content = "#### **Sblocca il Tuo Potenziale di Crescita**\n\n**Titolo (Ottimizzato SEO):** *La Migliore Soluzione per [Il Tuo Settore] | [Nome della Tua Azienda]*\n\n**Post per Social Media (LinkedIn):**\nPronto a conquistare il mercato? 🇮🇹 La nostra soluzione innovativa aiuta la tua azienda a raggiungere efficacemente i clienti locali. Scopri come possiamo accelerare la tua crescita. #Italia #B2B #Marketing #Crescita"
-    else: # Default to English
-        content = "#### **Unlock Your Growth Potential in the UK**\n\n**Headline (SEO-Optimized):** *The Best [Your Industry] Solution in the UK | [Your Company Name]*\n\n**Social Media Post (LinkedIn):**\nReady to conquer the UK market? 🇬🇧 Our innovative solution helps your business effectively reach local customers. Discover how we can accelerate your growth. #UK #B2B #Marketing #Growth"
-
-    generation_data = {
-        "sme_url": sme_url,
-        "target_geo": target_geo,
-        "language": language,
-        "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "content": content,
-        "alignment": "98%",
-        "seo_score": "92/100",
-        "engagement": "+45%"
-    }
     st.session_state.last_generation = generation_data
-
-    # --- Add to History ---
     history_key = sme_url if sme_url else t["history_untitled"]
     st.session_state.history.setdefault(history_key, []).insert(0, generation_data)
+    st.rerun()
 
-
-# --- Output Display (reads from session state) ---
+# --- Output Display ---
 if st.session_state.last_generation:
     gen_data = st.session_state.last_generation
     
-    # --- Metric Cards ---
+    st.caption(f"{t['generation_timestamp_label']}: {gen_data['timestamp']}")
+    
     m1, m2, m3 = st.columns(3)
     m1.metric(label=t["metric_alignment_label"], value=gen_data["alignment"])
     m2.metric(label=t["metric_seo_label"], value=gen_data["seo_score"])
@@ -125,9 +134,7 @@ if st.session_state.last_generation:
 
     st.write("---")
 
-    # --- Content Columns ---
     col1, col2 = st.columns(2)
-
     with col1:
         st.header(t["output_header_dna"])
         st.markdown("""
@@ -146,9 +153,7 @@ if st.session_state.last_generation:
 
     with col2:
         st.header(t["output_header_content"])
-        
         content_for_display = gen_data["content"].replace("\n\n", "<br><br>").replace("\n", "<br>")
-
         st.markdown(
             f"""
             <div style="background-color: #262730; color: #FFFFFF; border-radius: 10px; padding: 20px; border: 1px solid #444; min-height: 250px;">
@@ -157,7 +162,6 @@ if st.session_state.last_generation:
             """,
             unsafe_allow_html=True
         )
-        
         st.download_button(
             label=t["download_button_label"],
             data=gen_data["content"],
