@@ -23,11 +23,14 @@ st.subheader("An automated pipeline for brand analysis and geo-optimized content
 analyze_button = st.button("Analyze Brand & Generate Content", use_container_width=True)
 
 if analyze_button:
-    # Action: Spinner and sleep
-    with st.spinner('Extracting Brand DNA and generating GEO-optimized copy...'):
-        time.sleep(3)
-
-    st.success('Analysis complete! Content generated successfully.')
+    with st.status("Initializing CasvuAI Engine...") as status:
+        time.sleep(1)
+        status.write("1. Scraping website brand assets...")
+        time.sleep(1)
+        status.write("2. Analyzing visual DNA and tone...")
+        time.sleep(1)
+        status.write("3. Generating GEO-optimized copy...")
+        status.update(label="Complete!", state="success")
 
     # Output: Two columns
     col1, col2 = st.columns(2)
