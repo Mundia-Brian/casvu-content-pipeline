@@ -6,7 +6,7 @@ from translations import TRANSLATIONS
 # --- State and Language Initialization ---
 
 # Initialize session state for history, persistent output, and UI language
-if 'history' not in st.session_state:
+if 'history' not in st.session_state or not isinstance(st.session_state.history, dict):
     st.session_state.history = {}
 if 'last_generation' not in st.session_state:
     st.session_state.last_generation = None
