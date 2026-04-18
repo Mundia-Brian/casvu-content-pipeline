@@ -30,7 +30,7 @@ if analyze_button:
         status.write("2. Analyzing visual DNA and tone...")
         time.sleep(1)
         status.write("3. Generating GEO-optimized copy...")
-        status.update(label="Complete!", state="success")
+        status.update(label="Complete!", state="complete")
 
     # Output: Two columns
     col1, col2 = st.columns(2)
