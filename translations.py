@@ -25,6 +25,8 @@ TRANSLATIONS = {
         "history_empty": "No generations yet.",
         "view_button_label": "View",
         "history_untitled": "Untitled Generations",
+        "url_required_warning": "Please enter a valid Company URL to begin.",
+        "url_format_error": "URL format is invalid. It must start with 'http' or 'www'.",
     },
     "fi": {
         "page_title": "CasvuAI | Autonominen Sisältömoottori",
@@ -52,6 +54,8 @@ TRANSLATIONS = {
         "history_empty": "Ei luotuja sisältöjä.",
         "view_button_label": "Näytä",
         "history_untitled": "Nimeämättömät Luonnit",
+        "url_required_warning": "Syötä kelvollinen yrityksen URL-osoite aloittaaksesi.",
+        "url_format_error": "URL-osoitteen muoto on virheellinen. Sen on alettava 'http' tai 'www'.",
     },
     "sv": {
         "page_title": "CasvuAI | Autonom Innehållsmotor",
@@ -79,5 +83,7 @@ TRANSLATIONS = {
         "history_empty": "Inga generationer än.",
         "view_button_label": "Visa",
         "history_untitled": "Namnlösa Generationer",
+        "url_required_warning": "Ange en giltig företags-URL för att börja.",
+        "url_format_error": "URL-formatet är ogiltigt. Det måste börja med 'http' eller 'www'.",
     },
 }

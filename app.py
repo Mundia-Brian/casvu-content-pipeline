@@ -65,6 +65,14 @@ st.subheader(t["subheader"])
 analyze_button = st.button(t["analyze_button"], use_container_width=True)
 
 if analyze_button:
+    if not sme_url:
+        st.warning(t["url_required_warning"])
+        st.stop()
+    
+    if not (sme_url.startswith('http') or sme_url.startswith('www')):
+        st.error(t["url_format_error"])
+        st.stop()
+
     with st.status(t["status_init"]) as status:
         time.sleep(1)
         status.write(t["status_step1"])
@@ -75,11 +83,17 @@ if analyze_button:
         status.update(label=t["status_complete"], state="complete")
 
     # --- Generate Content and Data ---
-    if target_geo == "Finland" and language == "Finnish":
+    if language == "Finnish":
         content = "#### **Löydä Kasvupotentiaalisi Suomessa**\n\n**Otsikko (SEO-optimoitu):** *Paras [Toimialasi] Ratkaisu Suomessa | [Yrityksesi Nimi]*\n\n**Some-julkaisu (LinkedIn):**\nOletko valmis valloittamaan Suomen markkinat? 🇫🇮 Meidän innovatiivinen ratkaisumme auttaa yritystäsi saavuttamaan paikalliset asiakkaat tehokkaasti. Tutustu, miten voimme kiihdyttää kasvuasi. #Suomi #B2B #Markkinointi #Kasvu"
-    elif target_geo == "Germany" and language == "German":
+    elif language == "German":
         content = "#### **Erschließen Sie Ihr Wachstumspotenzial in Deutschland**\n\n**Titel (SEO-optimiert):** *Die beste [Ihre Branche] Lösung in Deutschland | [Ihr Firmenname]*\n\n**Social-Media-Post (LinkedIn):**\nBereit, den deutschen Markt zu erobern? 🇩🇪 Unsere innovative Lösung hilft Ihrem Unternehmen, lokale Kunden effektiv zu erreichen. Entdecken Sie, wie wir Ihr Wachstum beschleunigen können. #Deutschland #B2B #Marketing #Wachstum"
-    else: # Default to UK/English
+    elif language == "Spanish":
+        content = "#### **Desbloquee su Potencial de Crecimiento**\n\n**Titular (Optimizado para SEO):** *La Mejor Solución de [Su Industria] | [Nombre de su Empresa]*\n\n**Publicación para Redes Sociales (LinkedIn):**\n¿Listo para conquistar el mercado? 🇪🇸 Nuestra solución innovadora ayuda a su negocio a alcanzar clientes locales de manera efectiva. Descubra cómo podemos acelerar su crecimiento. #España #B2B #Marketing #Crecimiento"
+    elif language == "French":
+        content = "#### **Libérez Votre Potentiel de Croissance**\n\n**Titre (Optimisé SEO):** *La Meilleure Solution [Votre Secteur] | [Nom de Votre Entreprise]*\n\n**Post pour les Réseaux Sociaux (LinkedIn):**\nPrêt à conquérir le marché ? 🇫🇷 Notre solution innovante aide votre entreprise à atteindre efficacement les clients locaux. Découvrez comment nous pouvons accélérer votre croissance. #France #B2B #Marketing #Croissance"
+    elif language == "Italian":
+        content = "#### **Sblocca il Tuo Potenziale di Crescita**\n\n**Titolo (Ottimizzato SEO):** *La Migliore Soluzione per [Il Tuo Settore] | [Nome della Tua Azienda]*\n\n**Post per Social Media (LinkedIn):**\nPronto a conquistare il mercato? 🇮🇹 La nostra soluzione innovativa aiuta la tua azienda a raggiungere efficacemente i clienti locali. Scopri come possiamo accelerare la tua crescita. #Italia #B2B #Marketing #Crescita"
+    else: # Default to English
         content = "#### **Unlock Your Growth Potential in the UK**\n\n**Headline (SEO-Optimized):** *The Best [Your Industry] Solution in the UK | [Your Company Name]*\n\n**Social Media Post (LinkedIn):**\nReady to conquer the UK market? 🇬🇧 Our innovative solution helps your business effectively reach local customers. Discover how we can accelerate your growth. #UK #B2B #Marketing #Growth"
 
     generation_data = {
