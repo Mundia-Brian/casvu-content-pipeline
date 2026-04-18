@@ -1,42 +1,89 @@
 import streamlit as st
 import time
+from translations import TRANSLATIONS
 
-# Page configuration
+# --- State and Language Initialization ---
+
+# Initialize session state for history, persistent output, and UI language
+if 'history' not in st.session_state:
+    st.session_state.history = []
+if 'last_generation' not in st.session_state:
+    st.session_state.last_generation = None
+if 'ui_lang' not in st.session_state:
+    st.session_state.ui_lang = 'en'
+
+# Language selector in the top right
+LANG_MAP = {'EN': 'en', 'FI': 'fi', 'SV': 'sv'}
+LANG_OPTIONS = list(LANG_MAP.keys())
+
+_, col_lang = st.columns([0.85, 0.15])
+with col_lang:
+    selected_lang_key = st.radio(
+        "Language", 
+        LANG_OPTIONS, 
+        horizontal=True, 
+        label_visibility="collapsed", 
+        key="lang_radio"
+    )
+    st.session_state.ui_lang = LANG_MAP[selected_lang_key]
+
+# Get the translation dictionary for the selected language
+t = TRANSLATIONS[st.session_state.ui_lang]
+
+# --- Page Configuration (must be after getting t) ---
 st.set_page_config(
     layout="wide",
-    page_title="CasvuAI | Autonomous Content Engine"
+    page_title=t["page_title"]
 )
 
-# Sidebar for settings
+# --- Sidebar ---
 with st.sidebar:
-    st.header("Settings")
-    sme_url = st.text_input("SME Company URL")
-    target_geo = st.selectbox("Target Geography", ["Finland", "Germany", "UK"])
-    language = st.selectbox("Language", ["Finnish", "English", "German"])
-    brand_tone = st.slider("Brand Tone (Formal to Playful)", 0, 100, 50)
+    st.header(t["settings_header"])
+    sme_url = st.text_input(t["sme_url_label"])
+    target_geo = st.selectbox(t["target_geo_label"], ["Finland", "Germany", "UK"])
+    language = st.selectbox(t["language_label"], ["Finnish", "English", "German"])
+    brand_tone = st.slider(t["brand_tone_label"], 0, 100, 50)
 
-# Main page content
-st.title("**CasvuAI: Autonomous Content Engine**")
-st.subheader("An automated pipeline for brand analysis and geo-optimized content generation.")
+    with st.expander(t["history_expander"]):
+        for item in reversed(st.session_state.history):
+            st.write(item)
+
+# --- Main Page Content ---
+st.title(t["main_title"])
+st.subheader(t["subheader"])
 
 # Trigger button
-analyze_button = st.button("Analyze Brand & Generate Content", use_container_width=True)
+analyze_button = st.button(t["analyze_button"], use_container_width=True)
 
 if analyze_button:
-    with st.status("Initializing CasvuAI Engine...") as status:
+    with st.status(t["status_init"]) as status:
         time.sleep(1)
-        status.write("1. Scraping website brand assets...")
+        status.write(t["status_step1"])
         time.sleep(1)
-        status.write("2. Analyzing visual DNA and tone...")
+        status.write(t["status_step2"])
         time.sleep(1)
-        status.write("3. Generating GEO-optimized copy...")
-        status.update(label="Complete!", state="complete")
+        status.write(t["status_step3"])
+        status.update(label=t["status_complete"], state="complete")
 
-    # Output: Two columns
+    # Store data for persistent output
+    st.session_state.last_generation = {
+        "sme_url": sme_url,
+        "target_geo": target_geo,
+        "language": language
+    }
+    # Add to history
+    if sme_url:
+        st.session_state.history.append(f'{t["history_campaign_for"]} {sme_url}')
+
+
+# --- Output Display (reads from session state) ---
+if st.session_state.last_generation:
+    gen_data = st.session_state.last_generation
+    
     col1, col2 = st.columns(2)
 
     with col1:
-        st.header("Visual Brand DNA")
+        st.header(t["output_header_dna"])
         st.markdown("""
         **Primary Colors:**
         - `#2E3A87` (Dominant)
@@ -52,10 +99,10 @@ if analyze_button:
         """)
 
     with col2:
-        st.header("Marketing Content")
+        st.header(t["output_header_content"])
         
-        # Mock content based on selections
-        if target_geo == "Finland" and language == "Finnish":
+        # Mock content based on selections from the generation run
+        if gen_data["target_geo"] == "Finland" and gen_data["language"] == "Finnish":
             content = """
             #### **Löydä Kasvupotentiaalisi Suomessa**
 
@@ -64,7 +111,7 @@ if analyze_button:
             **Some-julkaisu (LinkedIn):**
             Oletko valmis valloittamaan Suomen markkinat? 🇫🇮 Meidän innovatiivinen ratkaisumme auttaa yritystäsi saavuttamaan paikalliset asiakkaat tehokkaasti. Tutustu, miten voimme kiihdyttää kasvuasi. #Suomi #B2B #Markkinointi #Kasvu
             """
-        elif target_geo == "Germany" and language == "German":
+        elif gen_data["target_geo"] == "Germany" and gen_data["language"] == "German":
             content = """
             #### **Erschließen Sie Ihr Wachstumspotenzial in Deutschland**
 
@@ -83,7 +130,6 @@ if analyze_button:
             Ready to conquer the UK market? 🇬🇧 Our innovative solution helps your business effectively reach local customers. Discover how we can accelerate your growth. #UK #B2B #Marketing #Growth
             """
 
-        # "sleek markdown box"
         st.markdown(
             f"""
             <div style="background-color: #262730; color: #FFFFFF; border-radius: 10px; padding: 20px; border: 1px solid #444;">
