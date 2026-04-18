@@ -65,6 +65,17 @@ t = TRANSLATIONS[st.session_state.ui_lang]
 # --- Page Configuration ---
 st.set_page_config(layout="wide", page_title=t["page_title"])
 
+# --- Custom CSS for button centering ---
+st.markdown(f"""
+<style>
+button[title="{t['delete_tooltip']}"] {{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}}
+</style>
+""", unsafe_allow_html=True)
+
 # --- Sidebar ---
 with st.sidebar:
     st.header(t["settings_header"])
