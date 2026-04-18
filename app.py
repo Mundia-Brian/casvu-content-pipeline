@@ -83,7 +83,7 @@ if analyze_button:
         # "sleek markdown box"
         st.markdown(
             f"""
-            <div style="background-color: #f0f2f6; border-radius: 10px; padding: 20px; border: 1px solid #e1e4e8;">
+            <div style="background-color: #262730; color: #FFFFFF; border-radius: 10px; padding: 20px; border: 1px solid #444;">
             {content}
             </div>
             """,
