@@ -96,9 +96,7 @@ if analyze_button:
 
     # --- Add to History ---
     history_key = sme_url if sme_url else t["history_untitled"]
-    if history_key not in st.session_state.history:
-        st.session_state.history[history_key] = []
-    st.session_state.history[history_key].insert(0, generation_data)
+    st.session_state.history.setdefault(history_key, []).insert(0, generation_data)
 
 
 # --- Output Display (reads from session state) ---
