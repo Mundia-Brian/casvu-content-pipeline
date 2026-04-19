@@ -20,6 +20,9 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
   const [generatingImage, setGeneratingImage] = useState<string | null>(null); // 'linkedin' | 'instagram' | 'hero' | null
   const [generatedImages, setGeneratedImages] = useState<Record<string, { base64: string; mime: string; caption?: string }>>({});
 
+  const brand = data?.brand;
+  const content = data?.content;
+
   useEffect(() => {
     if (!targetUrl) return;
 
@@ -239,7 +242,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
     );
   }
 
-  if (!data) {
+  if (!data || !brand) {
     return (
       <div className="flex h-screen bg-[#09090b]">
         {/* Sidebar Placeholder */}
@@ -259,8 +262,6 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
       </div>
     );
   }
-
-  const { brand, content } = data;
 
   return (
     <div className="flex h-screen bg-[#09090b] overflow-hidden text-sm">
@@ -373,7 +374,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                   <div className="flex items-end justify-between mb-8">
                     <div>
                       <h2 className="text-3xl text-white tracking-tight mb-2">Social Transcreation</h2>
-                      <p className="text-white/50">Platform-optimized content engineered for the <i>"{brand.personas[0]?.name || 'Product Manager'}"</i> persona.</p>
+                      <p className="text-white/50">Platform-optimized content engineered for the <i>"{brand?.personas?.[0]?.name || 'Product Manager'}"</i> persona.</p>
                     </div>
                   </div>
 
@@ -382,7 +383,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                     <div className="liquid-glass rounded-2xl p-6 border border-white/5 shadow-xl">
                       <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-3">
-                          <div className="p-2 bg-[#0077B5]/10 rounded-lg"><Twitter className="w-5 h-5 text-[#0077B5]" /></div>
+                          <div className="p-2 bg-blue-500/10 rounded-lg"><Layout className="w-5 h-5 text-blue-400" /></div>
                           <span className="text-white font-medium">LinkedIn Strategy</span>
                         </div>
                         <button 
