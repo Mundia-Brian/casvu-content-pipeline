@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, Layout, Smartphone, Mail, Search, Share2, Copy, Check, Twitter, Instagram, Image, Stars, Loader2, Download, Activity, Palette, Eye } from 'lucide-react';
+import { Globe, Layout, Smartphone, Mail, Search, Share2, Copy, Check, Twitter, Instagram, Image, Stars, Loader2, Download, Activity, Palette, Eye, Send } from 'lucide-react';
 import LoadingWorkspace from './LoadingWorkspace';
 import Automations from './Automations';
 import BrandKit from './BrandKit';
@@ -19,7 +19,12 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
   // Image generation state
   const [generatingImage, setGeneratingImage] = useState<string | null>(null); // 'linkedin' | 'instagram' | 'hero' | null
   const [generatedImages, setGeneratedImages] = useState<Record<string, { base64: string; mime: string; caption?: string }>>({});
+  const [targetEmail, setTargetEmail] = useState('');
+  const [isDelivering, setIsDelivering] = useState(false);
+  const [deliveryStatus, setDeliveryStatus] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
+  const [showEmailModal, setShowEmailModal] = useState(false);
 
+  // Global derived state for convenience
   const brand = data?.brand;
   const content = data?.content;
 
@@ -29,22 +34,22 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
     const fetchData = async () => {
       console.log(`[DEBUG] 🚀 Pipeline starting for: ${targetUrl}`);
       console.log(`[DEBUG] Fetching relative endpoint: /api/generate`);
-      
+
       try {
         const response = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: targetUrl }),
         });
-        
+
         console.log(`[DEBUG] Backend response received. Status: ${response.status}`);
-        
+
         if (!response.ok) {
           const errText = await response.text();
           console.error(`[DEBUG] Server returned error: ${errText}`);
           throw new Error(`Server Error (${response.status}): ${errText}`);
         }
-        
+
         const result = await response.json();
         console.log(`[DEBUG] Generation successful:`, result);
         setData(result);
@@ -98,12 +103,44 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
     }
   };
 
+  const handleDeliverCampaign = async () => {
+    if (!targetEmail || !brand) return;
+    setIsDelivering(true);
+    setDeliveryStatus(null);
+
+    try {
+      // Get the LinkedIn content and the generated image (if any)
+      const liContent = renderContent(content.linkedin);
+      const liImage = generatedImages['linkedin']?.base64;
+
+      const response = await fetch('http://localhost:8001/api/deliver', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: targetEmail,
+          brand_name: brand.brand_name,
+          text_content: typeof liContent === 'string' ? liContent : JSON.stringify(liContent),
+          image_b64: liImage || null
+        })
+      });
+
+      if (!response.ok) throw new Error('Delivery failed');
+
+      setDeliveryStatus({ type: 'success', msg: 'Campaign delivered successfully!' });
+      setTimeout(() => setDeliveryStatus(null), 5000);
+    } catch (err) {
+      setDeliveryStatus({ type: 'error', msg: 'Failed to deliver campaign. Check Resend API Key.' });
+    } finally {
+      setIsDelivering(false);
+    }
+  };
+
   const renderContent = (item: any) => {
     if (!item) return 'No content generated';
-    
+
     // Case 1: Raw String
     if (typeof item === 'string') return item;
-    
+
     try {
       let data = item.content || item;
 
@@ -124,8 +161,8 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
         if (data.body) parts.push(data.body);
         if (data.cta) parts.push(data.cta);
         return parts.join('\n\n');
-      } 
-      
+      }
+
       // Fallbacks
       if (typeof data === 'string') return data;
       return JSON.stringify(data, null, 2);
@@ -138,7 +175,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
     if (!item) return null;
     const notes = item.transcreation_notes || item.notes;
     const score = item.citability_score || item.score;
-    
+
     if (!notes && !score) return null;
 
     return (
@@ -156,7 +193,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
   const renderHashtags = (hashtags: any) => {
     if (!hashtags) return null;
     const tagsArray = Array.isArray(hashtags) ? hashtags : (typeof hashtags === 'string' ? hashtags.split(/[\s,]+/) : []);
-    
+
     return tagsArray.map((tag: string, i: number) => (
       <span key={i} className="text-xs font-mono text-white/40 bg-white/5 px-2 py-1 rounded-md">
         {tag.startsWith('#') ? tag : `#${tag}`}
@@ -242,7 +279,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
     );
   }
 
-  if (!data || !brand) {
+  if (!data || !brand || !content) {
     return (
       <div className="flex h-screen bg-[#09090b]">
         {/* Sidebar Placeholder */}
@@ -276,58 +313,57 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
             <span className="text-white/40 text-[10px] tracking-widest uppercase">GEO Engine</span>
           </div>
         </div>
-        
+
         <nav className="p-4 space-y-1 flex-1">
           {[
             { id: 'social', icon: Smartphone, label: 'Social Transcreation' },
             { id: 'website', icon: Globe, label: 'GEO Website Copy' },
             { id: 'spymaster', icon: Eye, label: 'Competitor Arbitrage', highlight: true },
           ].map((item: any) => (
-            <button 
+            <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-                activeTab === item.id 
-                  ? (item.highlight ? 'bg-red-500/10 text-red-400' : 'bg-white/10 text-white') 
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === item.id
+                  ? (item.highlight ? 'bg-red-500/10 text-red-400' : 'bg-white/10 text-white')
                   : 'text-white/50 hover:bg-white/5 hover:text-white'
-              }`}
+                }`}
             >
               <item.icon className={`w-4 h-4 ${activeTab === item.id && item.highlight ? 'text-red-400' : ''}`} />
               <span className="font-medium">{item.label}</span>
             </button>
           ))}
-          
+
           <div className="my-4 border-t border-white/5 mx-4" />
-          
+
           {[
             { id: 'automation', icon: Activity, label: 'Daily Automation' },
             { id: 'brandkit', icon: Palette, label: 'Brand Kit' },
           ].map((item: any) => (
-            <button 
+            <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-                activeTab === item.id ? 'bg-white/10 text-white' : 'text-white/50 hover:bg-white/5 hover:text-white'
-              }`}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === item.id ? 'bg-white/10 text-white' : 'text-white/50 hover:bg-white/5 hover:text-white'
+                }`}
             >
               <item.icon className="w-4 h-4" />
               <span className="font-medium">{item.label}</span>
             </button>
           ))}
         </nav>
-        
+
         <div className="p-6 border-t border-white/5">
           <div className="liquid-glass p-4 rounded-xl border border-white/5">
             <p className="text-white/40 text-[10px] uppercase tracking-wider mb-1">Target URL</p>
             <p className="text-white font-medium truncate" title={targetUrl}>{targetUrl}</p>
           </div>
+
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col relative">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(124,58,237,0.05)_0%,_transparent_60%)] pointer-events-none" />
-        
+
         {/* Header Bar */}
         <header className="h-20 border-b border-white/5 bg-black/50 backdrop-blur-md flex items-center justify-between px-8 z-10 sticky top-0">
           <div className="flex items-center gap-6">
@@ -335,9 +371,9 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
               <span className="text-white font-medium">Scan Complete</span>
             </div>
-            
+
             <div className="h-5 w-px bg-white/10" />
-            
+
             <div className="flex gap-4">
               <div>
                 <span className="text-white/40 text-[10px] uppercase tracking-widest block leading-none mb-1">Industry</span>
@@ -349,7 +385,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
               </div>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-6">
             <div className="text-right">
               <span className="text-white/40 text-[10px] uppercase tracking-widest block leading-none mb-1">Citability</span>
@@ -361,7 +397,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
         {/* Scrollable Area */}
         <div className="flex-1 overflow-y-auto p-8 relative z-10">
           <div className="max-w-4xl mx-auto">
-            
+
             <AnimatePresence mode="wait">
               {activeTab === 'social' && (
                 <motion.div
@@ -374,7 +410,7 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                   <div className="flex items-end justify-between mb-8">
                     <div>
                       <h2 className="text-3xl text-white tracking-tight mb-2">Social Transcreation</h2>
-                      <p className="text-white/50">Platform-optimized content engineered for the <i>"{brand?.personas?.[0]?.name || 'Product Manager'}"</i> persona.</p>
+                      <p className="text-white/50">Platform-optimized content engineered for the <i>"{brand.personas[0]?.name || 'Product Manager'}"</i> persona.</p>
                     </div>
                   </div>
 
@@ -383,17 +419,27 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                     <div className="liquid-glass rounded-2xl p-6 border border-white/5 shadow-xl">
                       <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-3">
-                          <div className="p-2 bg-blue-500/10 rounded-lg"><Layout className="w-5 h-5 text-blue-400" /></div>
+                          <div className="p-2 bg-[#0077B5]/10 rounded-lg"><Twitter className="w-5 h-5 text-[#0077B5]" /></div>
                           <span className="text-white font-medium">LinkedIn Strategy</span>
                         </div>
-                        <button 
-                          onClick={() => handleCopy(renderContent(content.linkedin), 'li')}
-                          className="liquid-glass px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-white/10 transition-colors"
-                        >
-                          {copied === 'li' ? <><Check className="w-4 h-4 text-green-400"/> Copied</> : <><Copy className="w-4 h-4"/> Copy Text</>}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setShowEmailModal(true)}
+                            className="p-2 rounded-lg bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all"
+                            title="Email Campaign"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleCopy(renderContent(content.linkedin), 'linkedin')}
+                            className="p-2 rounded-lg bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all"
+                            title="Copy Content"
+                          >
+                            {copied === 'linkedin' ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
                       </div>
-                      
+
                       <div className="bg-black/40 rounded-xl p-5 mb-4 text-white/80 leading-relaxed font-light whitespace-pre-wrap text-sm border border-white/5">
                         {renderContent(content.linkedin)}
                         <StrategistInsight item={content.linkedin} />
@@ -402,14 +448,13 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                       {content.linkedin?.engagement && content.linkedin.engagement.tier !== 'unknown' && (
                         <div className="mb-4 p-4 rounded-xl border border-white/5 bg-black/20">
                           <div className="flex justify-between items-center mb-2">
-                             <span className="text-white/50 text-xs uppercase tracking-wider font-mono">Predicted ROI</span>
-                             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                content.linkedin.engagement.tier === 'high' ? 'bg-green-500/20 text-green-400 border border-green-500/20' : 
-                                content.linkedin.engagement.tier === 'medium' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/20' : 
-                                'bg-red-500/20 text-red-400 border border-red-500/20'
+                            <span className="text-white/50 text-xs uppercase tracking-wider font-mono">Predicted ROI</span>
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${content.linkedin.engagement.tier === 'high' ? 'bg-green-500/20 text-green-400 border border-green-500/20' :
+                                content.linkedin.engagement.tier === 'medium' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/20' :
+                                  'bg-red-500/20 text-red-400 border border-red-500/20'
                               }`}>
-                                {content.linkedin.engagement.tier.toUpperCase()} TIER
-                              </span>
+                              {content.linkedin.engagement.tier.toUpperCase()} TIER
+                            </span>
                           </div>
                           {content.linkedin.engagement.probabilities && content.linkedin.engagement.probabilities.high !== undefined && (
                             <div className="flex items-center gap-3 mt-2">
@@ -421,10 +466,10 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                             </div>
                           )}
                           {content.linkedin.engagement.advice && content.linkedin.engagement.needs_review && (
-                             <div className="mt-3 pt-3 border-t border-white/5">
-                               <p className="text-xs text-white/50 mb-1">LinkedIn Optimization:</p>
-                               <p className="text-xs text-white/70 italic border-l-2 border-white/20 pl-2">{content.linkedin.engagement.advice}</p>
-                             </div>
+                            <div className="mt-3 pt-3 border-t border-white/5">
+                              <p className="text-xs text-white/50 mb-1">LinkedIn Optimization:</p>
+                              <p className="text-xs text-white/70 italic border-l-2 border-white/20 pl-2">{content.linkedin.engagement.advice}</p>
+                            </div>
                           )}
                         </div>
                       )}
@@ -448,14 +493,24 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                           <div className="p-2 bg-pink-500/10 rounded-lg"><Instagram className="w-5 h-5 text-pink-500" /></div>
                           <span className="text-white font-medium">Instagram Caption</span>
                         </div>
-                        <button 
-                          onClick={() => handleCopy(renderContent(content.instagram), 'ig')}
-                          className="liquid-glass px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-white/10 transition-colors"
-                        >
-                          {copied === 'ig' ? <><Check className="w-4 h-4 text-green-400"/> Copied</> : <><Copy className="w-4 h-4"/> Copy Text</>}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setShowEmailModal(true)}
+                            className="p-2 rounded-lg bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all"
+                            title="Email Campaign"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleCopy(renderContent(content.instagram), 'instagram')}
+                            className="p-2 rounded-lg bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all"
+                            title="Copy Content"
+                          >
+                            {copied === 'instagram' ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
                       </div>
-                      
+
                       <div className="bg-black/40 rounded-xl p-5 mb-4 text-white/80 leading-relaxed font-light whitespace-pre-wrap text-sm border border-white/5">
                         {renderContent(content.instagram)}
                         <StrategistInsight item={content.instagram} />
@@ -464,14 +519,13 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                       {content.instagram?.engagement && content.instagram.engagement.tier !== 'unknown' && (
                         <div className="mb-4 p-4 rounded-xl border border-white/5 bg-black/20">
                           <div className="flex justify-between items-center mb-2">
-                             <span className="text-white/50 text-xs uppercase tracking-wider font-mono">Predicted ROI</span>
-                             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                content.instagram.engagement.tier === 'high' ? 'bg-green-500/20 text-green-400 border border-green-500/20' : 
-                                content.instagram.engagement.tier === 'medium' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/20' : 
-                                'bg-red-500/20 text-red-400 border border-red-500/20'
+                            <span className="text-white/50 text-xs uppercase tracking-wider font-mono">Predicted ROI</span>
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${content.instagram.engagement.tier === 'high' ? 'bg-green-500/20 text-green-400 border border-green-500/20' :
+                                content.instagram.engagement.tier === 'medium' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/20' :
+                                  'bg-red-500/20 text-red-400 border border-red-500/20'
                               }`}>
-                                {content.instagram.engagement.tier.toUpperCase()} TIER
-                              </span>
+                              {content.instagram.engagement.tier.toUpperCase()} TIER
+                            </span>
                           </div>
                           {content.instagram.engagement.probabilities && content.instagram.engagement.probabilities.high !== undefined && (
                             <div className="flex items-center gap-3 mt-2">
@@ -483,10 +537,10 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                             </div>
                           )}
                           {content.instagram.engagement.advice && content.instagram.engagement.needs_review && (
-                             <div className="mt-3 pt-3 border-t border-white/5">
-                               <p className="text-xs text-white/50 mb-1">Instagram Optimization:</p>
-                               <p className="text-xs text-white/70 italic border-l-2 border-white/20 pl-2">{content.instagram.engagement.advice}</p>
-                             </div>
+                            <div className="mt-3 pt-3 border-t border-white/5">
+                              <p className="text-xs text-white/50 mb-1">Instagram Optimization:</p>
+                              <p className="text-xs text-white/70 italic border-l-2 border-white/20 pl-2">{content.instagram.engagement.advice}</p>
+                            </div>
                           )}
                         </div>
                       )}
@@ -532,13 +586,13 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                         <p className="text-white/60 text-base mb-6">
                           {content.website.hero_subheadline || content.website.subheadline || ''}
                         </p>
-                        <button 
+                        <button
                           onClick={() => handleCopy(
                             `${content.website.hero_headline || ''}\n${content.website.hero_subheadline || ''}`, 'hero'
                           )}
                           className="liquid-glass px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-white/10 transition-colors text-white/60 text-sm"
                         >
-                          {copied === 'hero' ? <><Check className="w-4 h-4 text-green-400"/> Copied</> : <><Copy className="w-4 h-4"/> Copy Hero</>}
+                          {copied === 'hero' ? <><Check className="w-4 h-4 text-green-400" /> Copied</> : <><Copy className="w-4 h-4" /> Copy Hero</>}
                         </button>
                       </div>
 
@@ -546,11 +600,11 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                       <div className="liquid-glass rounded-2xl p-8 border border-white/5 shadow-xl">
                         <div className="flex items-center justify-between mb-4">
                           <span className="text-emerald-400 text-xs font-mono uppercase tracking-widest">About Section <span className="text-white/30">(134-167 word citability block)</span></span>
-                          <button 
+                          <button
                             onClick={() => handleCopy(content.website.about_section || '', 'about')}
                             className="liquid-glass px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-white/10 transition-colors text-white/60 text-sm"
                           >
-                            {copied === 'about' ? <><Check className="w-4 h-4 text-green-400"/> Copied</> : <><Copy className="w-4 h-4"/> Copy</>}
+                            {copied === 'about' ? <><Check className="w-4 h-4 text-green-400" /> Copied</> : <><Copy className="w-4 h-4" /> Copy</>}
                           </button>
                         </div>
                         <div className="bg-black/40 rounded-xl p-6 text-white/80 leading-relaxed font-light text-sm border border-white/5">
@@ -599,13 +653,13 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                         {content.linkedin || content.instagram ? 'Website Copy Unavailable' : 'Generating GEO Copy...'}
                       </h3>
                       <p className="text-white/40 text-sm max-w-md text-center">
-                        {content.linkedin || content.instagram 
-                          ? 'We encountered an issue building the landing page layout for this brand. Try re-scanning or check the backend logs.' 
+                        {content.linkedin || content.instagram
+                          ? 'We encountered an issue building the landing page layout for this brand. Try re-scanning or check the backend logs.'
                           : 'Building citability-optimized landing page sections based on your brand voice.'
                         }
                       </p>
                       {(content.linkedin || content.instagram) && (
-                        <button 
+                        <button
                           onClick={() => window.location.reload()}
                           className="mt-6 px-6 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all text-sm"
                         >
@@ -652,10 +706,86 @@ export default function Dashboard({ targetUrl }: DashboardProps) {
                 </motion.div>
               )}
             </AnimatePresence>
-            
+
           </div>
         </div>
       </main>
+      {/* Email Delivery Modal */}
+      <AnimatePresence>
+        {showEmailModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowEmailModal(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="relative w-full max-w-md liquid-glass border border-white/10 rounded-2xl p-8 bg-[#09090b] shadow-2xl"
+            >
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 rounded-2xl bg-violet-600/20 flex items-center justify-center">
+                  <Mail className="w-6 h-6 text-violet-400" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white tracking-tight">Campaign Delivery</h3>
+                  <p className="text-white/40 text-sm">Send your generated report to the client.</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2 ml-1">Client Email Address</label>
+                  <input
+                    type="email"
+                    autoFocus
+                    placeholder="e.g. entrepreneur@company.com"
+                    value={targetEmail}
+                    onChange={(e) => setTargetEmail(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/20 focus:ring-2 focus:ring-violet-500 outline-none transition-all"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    onClick={handleDeliverCampaign}
+                    disabled={isDelivering || !targetEmail}
+                    className="w-full bg-violet-600 hover:bg-violet-500 text-white rounded-xl py-4 font-bold flex items-center justify-center gap-3 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-violet-600/20"
+                  >
+                    {isDelivering ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Send className="w-5 h-5" />
+                    )}
+                    {isDelivering ? 'Delivering Report...' : 'Send Campaign Now'}
+                  </button>
+                </div>
+
+                {deliveryStatus && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    className={`p-3 rounded-lg text-center text-sm font-medium ${deliveryStatus.type === 'success' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}
+                  >
+                    {deliveryStatus.msg}
+                  </motion.div>
+                )}
+
+                <button
+                  onClick={() => setShowEmailModal(false)}
+                  className="w-full text-white/20 hover:text-white/40 text-xs font-medium py-2 transition-colors"
+                >
+                  Cancel and close
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
